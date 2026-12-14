@@ -471,15 +471,26 @@ describe("OTableBodyCell hover toolbar under the sticky header", () => {
     ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
 
   // Row 1 sits right under a header ending at y=100, so the bar has no room above it.
-  const placeOnFirstRow = async (props: Record<string, unknown>) => {
+  const placeOnFirstRow = async (
+    props: Record<string, unknown>,
+    cell = rect(200, 100, 100, 30),
+    textRight?: number,
+  ) => {
     const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
     ) {
       if (this.classList.contains("o2-table-cell-hover-actions")) return rect(0, 0, 60, 30);
       if (this.tagName === "THEAD") return rect(0, 60, 400, 40);
-      if (this.tagName === "TD") return rect(200, 100, 100, 30);
+      if (this.tagName === "TD") return cell;
       return rect(0, 0, 0, 0);
     });
+    const rangeRect = Object.getOwnPropertyDescriptor(Range.prototype, "getBoundingClientRect");
+    if (textRight !== undefined) {
+      Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+        configurable: true,
+        value: () => rect(cell.left + 4, cell.top + 8, textRight - cell.left - 4, 14),
+      });
+    }
     const width = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
     try {
@@ -490,6 +501,8 @@ describe("OTableBodyCell hover toolbar under the sticky header", () => {
       return toolbar()!;
     } finally {
       spy.mockRestore();
+      if (rangeRect) Object.defineProperty(Range.prototype, "getBoundingClientRect", rangeRect);
+      else delete (Range.prototype as Partial<Range>).getBoundingClientRect;
       Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
     }
   };
@@ -508,6 +521,17 @@ describe("OTableBodyCell hover toolbar under the sticky header", () => {
     expect(bar.querySelector('[data-test^="o2-table-cell-hover-arrow-"]')?.className).toContain(
       "hidden",
     );
+  });
+
+  it("sits right after the text of a wide cell, not at the far end of the cell", async () => {
+    const bar = await placeOnFirstRow({ cellActionsInRow: true }, rect(200, 100, 800, 30), 270);
+    expect(bar.style.transform).toBe("translate(0, -50%)");
+    expect(parseFloat(bar.style.left)).toBe(278);
+  });
+
+  it("falls back to the end of a wide cell when its text leaves no room for the bar", async () => {
+    const bar = await placeOnFirstRow({ cellActionsInRow: true }, rect(200, 100, 800, 30), 980);
+    expect(parseFloat(bar.style.left)).toBe(940);
   });
 });
 

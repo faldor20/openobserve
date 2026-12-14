@@ -579,13 +579,33 @@ function placeCellActionsNow() {
 
 function placeCellActionsBeside(bar: DOMRect, cellRect: DOMRect) {
   cellActionsY.value = cellRect.top + cellRect.height / 2;
-  // A wide cell holds the bar at its own end, so the next cell's value stays readable.
+  // A wide cell holds the bar inside itself, right after its text, so the next cell's value stays readable.
   const inside = cellRect.width >= bar.width * 2;
-  const x =
-    !inside && cellRect.right + bar.width <= window.innerWidth
-      ? cellRect.right
-      : cellRect.right - bar.width;
+  const textEnd = inside ? cellTextRight() : null;
+  let x = cellRect.right - bar.width;
+  if (!inside && cellRect.right + bar.width <= window.innerWidth) x = cellRect.right;
+  else if (textEnd !== null && textEnd + CELL_ACTIONS_TEXT_GAP + bar.width <= cellRect.right) {
+    x = Math.max(textEnd, cellRect.left) + CELL_ACTIONS_TEXT_GAP;
+  }
   cellActionsX.value = Math.min(Math.max(x, 0), Math.max(window.innerWidth - bar.width, 0));
+}
+
+const CELL_ACTIONS_TEXT_GAP = 8;
+// Right edge of the cell's visible text; block wrappers span the whole cell, so only text nodes count.
+function cellTextRight(): number | null {
+  const el = cellEl.value;
+  if (!el || typeof document.createRange !== "function") return null;
+  const range = document.createRange();
+  if (typeof range.getBoundingClientRect !== "function") return null;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let right: number | null = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    range.selectNodeContents(node);
+    const rect = range.getBoundingClientRect();
+    if (rect.width) right = Math.max(right ?? rect.right, rect.right);
+  }
+  return right;
 }
 
 // The slot's `close`: an action that takes the user elsewhere drops the toolbar, like Escape does.
