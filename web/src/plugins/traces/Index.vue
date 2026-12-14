@@ -1447,7 +1447,7 @@ const dropStaleSelection = () => {
     filters.delete(id);
     dropped = true;
   }
-  if (dropped) searchResultRef.value?.metricsDashboardRef?.clearOriginalTimeRange();
+  if (dropped) searchResultRef.value?.metricsDashboardRef?.clearOriginalTimeRange?.();
 };
 
 async function lookupTraceWindow(
@@ -2921,7 +2921,7 @@ watch(
 // Clears all filters including brush selections
 const onFiltersReset = () => {
   // SearchBar already cleared the map; a later baseline-only Drill down must use the current range.
-  searchResultRef.value?.metricsDashboardRef?.clearOriginalTimeRange();
+  searchResultRef.value?.metricsDashboardRef?.clearOriginalTimeRange?.();
 };
 
 const sqlEditorEmpty = computed(
@@ -2971,6 +2971,8 @@ const onJumpToTracesStreamData = (fromUs: number, toUs: number) => {
   searchObj.data.datetime.startTime = fromUs;
   searchObj.data.datetime.endTime = toUs;
   searchObj.data.datetime.type = "absolute";
+  // setAbsoluteTime only moves the picker's fields; without this it still holds the old relative range as applied.
+  searchBarRef.value?.dateTimeRef?.setDateType("absolute");
   runQueryFn();
 };
 
@@ -2983,6 +2985,8 @@ const onJumpToPanelStreamData = (fromUs: number, toUs: number) => {
   searchObj.data.datetime.endTime = toUs;
   searchObj.data.datetime.type = "absolute";
   searchObj.data.datetime.relativeTimePeriod = null;
+  // setAbsoluteTime only moves the picker's fields; without this it still holds the old relative range as applied.
+  searchBarRef.value?.dateTimeRef?.setDateType("absolute");
 };
 
 const onSelectTracesStream = () => {
