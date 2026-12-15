@@ -410,7 +410,7 @@ function failureAdvice(v: Verdict): string {
   const edge = top
     ? `Start with ${fromCell(top)} → \`${labelOf(top.to)}\` (${signed(top.bytes)} B): `
     : "";
-  return `${edge}load the new code lazily (dynamic \`import()\` for routes, dialogs and heavy packages; \`?block=\` for locale namespaces). If it must be in the entry, add the \`${OVERRIDE_LABEL}\` label, state the reason in the PR body, then re-run the failed job.`;
+  return `${edge}load the new code lazily (dynamic \`import()\` for routes, dialogs and heavy packages; locale text follows the code that names it). If it must be in the entry, add the \`${OVERRIDE_LABEL}\` label, state the reason in the PR body, then re-run the failed job.`;
 }
 
 export function annotation(v: Verdict): string {
